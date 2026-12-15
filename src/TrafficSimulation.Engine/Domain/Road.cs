@@ -343,9 +343,12 @@ public sealed class Road
         List<int> freeLanes = [];
         for (int lane = 1; lane <= LanesPerDirection; lane++)
         {
+            // Lanes are numbered per direction, so only traffic going the same way can be in the way;
+            // a car waiting at this end to leave the road is in a lane of the opposite direction.
             bool blocked = _vehicles.Any(vehicle =>
                 vehicle != enteringVehicle &&
                 vehicle.LaneNumber == lane &&
+                vehicle.IsMovingForward == drivesAwayFromStart &&
                 !vehicle.IsDisabled &&
                 IsInsideClearance(vehicle.Position, drivesAwayFromStart, entryPoint, clearance));
 
@@ -364,14 +367,16 @@ public sealed class Road
     /// <remarks>
     /// <para>
     /// A one-way road can only be entered from its start. A two-way road can be entered from either
-    /// end, and which end that is follows from how the vehicle is travelling: a vehicle that drives
-    /// forward along the road it is leaving arrives at the far junction and therefore drives forward
-    /// along this road as well.
+    /// end: the vehicle comes in through the junction it is approaching, and drives away from the
+    /// start exactly when that junction is the start of this road. That is the same rule the vehicle
+    /// applies when it actually moves onto the road, and it does not depend on the direction in which
+    /// either road happens to have been drawn.
     /// </para>
     /// <para>
-    /// The vehicle's own <see cref="Vehicle.NextIntersection"/> cannot be used here, because the
-    /// vehicle changes that field while it crosses the junction; deriving the direction from the
-    /// vehicle's travel direction keeps the answer independent of that bookkeeping.
+    /// The junction is derived from the vehicle's current road and direction rather than read from
+    /// <see cref="Vehicle.NextIntersection"/>, because the vehicle changes that field while it crosses
+    /// the junction. A U-turn needs no special case: the vehicle comes back in through the end it
+    /// reached, which is the opposite of the way it was driving.
     /// </para>
     /// </remarks>
     /// <param name="enteringVehicle">Vehicle that is about to enter this road.</param>
@@ -384,15 +389,7 @@ public sealed class Road
             return true;
         }
 
-        if (ReferenceEquals(enteringVehicle.CurrentRoad, this))
-        {
-            // A U-turn at the end of the road: keep driving the way the vehicle already faces.
-            return enteringVehicle.IsMovingForward;
-        }
-
-        // Driving forward along the current road means arriving at its end junction, which is how a
-        // vehicle that drives forward continues to drive forward.
-        return enteringVehicle.IsMovingForward;
+        return enteringVehicle.ApproachedJunction == StartIntersection;
     }
 
     /// <summary>

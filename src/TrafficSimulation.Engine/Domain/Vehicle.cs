@@ -797,5 +797,6 @@ public sealed class Vehicle
         => !CurrentRoad.Vehicles.Any(other =>
             other != this
             && other.LaneNumber == lane
+            && other.IsMovingForward == IsMovingForward
             && Math.Abs(other.Position - Position) <= SimulationConstants.LaneChangeGapMetres);
 }
