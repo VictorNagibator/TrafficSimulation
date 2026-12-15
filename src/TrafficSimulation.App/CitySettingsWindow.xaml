@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:TrafficSimulation.App"
         mc:Ignorable="d"
-        Title="City settings" Height="450" Width="620" Icon="Media/cityIcon.png" ResizeMode="CanMinimize">
+        Title="City settings" WindowStartupLocation="CenterOwner" Height="450" Width="620" Icon="Media/cityIcon.png" ResizeMode="CanMinimize">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

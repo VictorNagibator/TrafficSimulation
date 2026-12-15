@@ -1,7 +1,7 @@
 <Window x:Class="TrafficSimulation.App.IntersectionSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Intersection settings" Height="600" Width="380"
+        Title="Intersection settings" WindowStartupLocation="CenterOwner" Height="600" Width="380"
         SizeChanged="IntersectionSettingsWindow_SizeChanged" Icon="Media/crossIcon.png" ResizeMode="CanMinimize">
     <Grid>
         <Grid.RowDefinitions>

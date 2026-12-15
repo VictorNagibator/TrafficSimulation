@@ -99,6 +99,7 @@ public partial class RoadSettingsWindow : Window
     private void DeleteRoadButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(
+                this,
                 "Are you sure you want to delete this road?",
                 "Delete road",
                 MessageBoxButton.YesNo,
