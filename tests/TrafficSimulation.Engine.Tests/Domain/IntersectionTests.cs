@@ -55,7 +55,7 @@ public class IntersectionTests
         Assert.Equal(4, cross.Centre.AllRoads.Count());
         Assert.Contains(cross.West, cross.Centre.IncomingRoads);
         Assert.Contains(cross.West, cross.Centre.OutgoingRoads);
-        Assert.Single(cross.Centre.AllRoads.Where(road => road == cross.West));
+        Assert.Single(cross.Centre.AllRoads, road => road == cross.West);
     }
 
     [Fact]

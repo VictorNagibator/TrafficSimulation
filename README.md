@@ -31,7 +31,7 @@ jams. Roads can be edited while the simulation is stopped — the model keeps it
 
 ### Requirements
 
-- The **.NET 8 SDK**
+- The **.NET 10 SDK**
 - **Windows** to run the application, because it is a WPF desktop application
   (the engine and its tests build and run on any platform)
 
@@ -98,22 +98,22 @@ implemented.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ TrafficSimulation.App                    (net8.0-windows)    │
+│ TrafficSimulation.App                    (net10.0-windows)   │
 │ WPF windows, canvas rendering, mouse interaction, viewport   │
 └───────────────────────────┬──────────────────────────────────┘
                             │ references
 ┌───────────────────────────▼──────────────────────────────────┐
-│ TrafficSimulation.Engine                 (net8.0)            │
+│ TrafficSimulation.Engine                 (net10.0)           │
 │ Domain model, simulation loop, map editing. No UI types.     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 | Project | Target | Responsibility |
 | --- | --- | --- |
-| `TrafficSimulation.Engine` | `net8.0` | The whole simulation: geometry, domain model, tick loop, map editing. No WPF, no pixels, no `System.Windows` |
-| `TrafficSimulation.App` | `net8.0-windows` | WPF windows, rendering to `Canvas`, mouse input, zoom/pan, settings dialogs |
-| `TrafficSimulation.Engine.Tests` | `net8.0` | Unit tests for the engine. Run on any platform |
-| `TrafficSimulation.App.Tests` | `net8.0-windows` | Unit tests for the viewport and the input controllers. Windows only |
+| `TrafficSimulation.Engine` | `net10.0` | The whole simulation: geometry, domain model, tick loop, map editing. No WPF, no pixels, no `System.Windows` |
+| `TrafficSimulation.App` | `net10.0-windows` | WPF windows, rendering to `Canvas`, mouse input, zoom/pan, settings dialogs |
+| `TrafficSimulation.Engine.Tests` | `net10.0` | Unit tests for the engine. Run on any platform |
+| `TrafficSimulation.App.Tests` | `net10.0-windows` | Unit tests for the viewport and the input controllers. Windows only |
 
 ### Why the engine is a separate assembly
 
@@ -123,7 +123,7 @@ Two reasons, and both of them are practical rather than aesthetic.
    traffic light timing, road wear — has nothing to do with WPF. Keeping it in a plain class library
    means `dotnet test` covers it in a second, with no window, no dispatcher and no display.
 2. **It cannot accidentally depend on the view.** A WPF project cannot be referenced from a
-   `net8.0` library, so the compiler enforces the boundary. Every attempt to sneak a
+   `net10.0` library, so the compiler enforces the boundary. Every attempt to sneak a
    `System.Windows.Point` into the model becomes a build error.
 
 ### Layer by layer
