@@ -133,7 +133,15 @@ public sealed class MapViewport
     }
 
     /// <summary>Sets the zoom level directly, clamped to the supported range.</summary>
-    /// <param name="pixelsPerMetre">Desired zoom level.</param>
+    /// <param name="pixelsPerMetre">Desired zoom level; <see cref="double.NaN"/> falls back to the minimum.</param>
     public void SetZoom(double pixelsPerMetre)
-        => PixelsPerMetre = Math.Clamp(pixelsPerMetre, MinPixelsPerMetre, MaxPixelsPerMetre);
+    {
+        // Math.Clamp passes NaN through unchanged, and a NaN zoom would break every coordinate.
+        if (double.IsNaN(pixelsPerMetre))
+        {
+            pixelsPerMetre = MinPixelsPerMetre;
+        }
+
+        PixelsPerMetre = Math.Clamp(pixelsPerMetre, MinPixelsPerMetre, MaxPixelsPerMetre);
+    }
 }
