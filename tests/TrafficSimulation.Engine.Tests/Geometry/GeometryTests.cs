@@ -134,8 +134,7 @@ public class GeometryTests
     {
         LineSegment segment = new(new Vector2(0, 0), new Vector2(10, 0));
 
-        // The projection is onto the infinite line, which is what the map editor needs in order to
-        // find the road nearest to a click.
+        // The projection is onto the infinite line; ClosestPointOnSegment is the clamped variant.
         Vector2 projected = segment.ClosestPointOnLine(new Vector2(15, 3));
 
         Assert.Equal(15, projected.X, 10);
@@ -147,5 +146,19 @@ public class GeometryTests
         LineSegment pointLike = new(new Vector2(3, 3), new Vector2(3, 3));
 
         Assert.Equal(new Vector2(3, 3), pointLike.ClosestPointOnLine(new Vector2(9, 9)));
+    }
+
+    [Theory]
+    [InlineData(4, 7, 4, 0)]
+    [InlineData(15, 3, 10, 0)]
+    [InlineData(-5, -2, 0, 0)]
+    public void ClosestPointOnSegment_StaysWithinTheSegment(double x, double y, double expectedX, double expectedY)
+    {
+        LineSegment segment = new(new Vector2(0, 0), new Vector2(10, 0));
+
+        Vector2 closest = segment.ClosestPointOnSegment(new Vector2(x, y));
+
+        Assert.Equal(expectedX, closest.X, 10);
+        Assert.Equal(expectedY, closest.Y, 10);
     }
 }

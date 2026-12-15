@@ -163,8 +163,15 @@ public sealed class CityEditor
     /// Finds the road that passes through a point, which is what a click on the map resolves to.
     /// </summary>
     /// <param name="point">Point in metres.</param>
-    /// <param name="toleranceMetres">Maximum distance from the road centre line that still counts.</param>
+    /// <param name="toleranceMetres">
+    /// How far outside the edge of the road a point may lie and still count, so that a click does not
+    /// have to be pixel perfect.
+    /// </param>
     /// <returns>The closest matching road, or <see langword="null"/> when the point hits nothing.</returns>
+    /// <remarks>
+    /// The distance is measured from the edge of the carriageway rather than from its centre line,
+    /// because a road with several lanes is wide and a click anywhere on it has to select it.
+    /// </remarks>
     public Road? FindRoadAt(Vector2 point, double toleranceMetres)
     {
         Road? closest = null;
@@ -172,8 +179,8 @@ public sealed class CityEditor
 
         foreach (Road road in _city.Roads)
         {
-            Vector2 projection = road.Segment.ClosestPointOnLine(point);
-            double distance = projection.DistanceTo(point);
+            Vector2 projection = road.Segment.ClosestPointOnSegment(point);
+            double distance = projection.DistanceTo(point) - (road.Width / 2);
 
             if (distance <= toleranceMetres && distance < closestDistance)
             {
@@ -189,8 +196,14 @@ public sealed class CityEditor
     /// Finds the intersection located at a point, which is what a click on a junction resolves to.
     /// </summary>
     /// <param name="point">Point in metres.</param>
-    /// <param name="toleranceMetres">Maximum distance that still counts as a hit.</param>
+    /// <param name="toleranceMetres">
+    /// How far outside the junction's square a point may lie and still count as a hit.
+    /// </param>
     /// <returns>The matching intersection, or <see langword="null"/> when the point hits nothing.</returns>
+    /// <remarks>
+    /// The square grows with the widest road that meets there, so the distance is measured from its
+    /// edge: otherwise a click on the corner of a large junction would fall through to a road.
+    /// </remarks>
     public Intersection? FindIntersectionAt(Vector2 point, double toleranceMetres)
     {
         Intersection? closest = null;
@@ -198,7 +211,7 @@ public sealed class CityEditor
 
         foreach (Intersection intersection in _city.Intersections)
         {
-            double distance = intersection.Position.DistanceTo(point);
+            double distance = intersection.Position.DistanceTo(point) - intersection.HalfWidth;
             if (distance <= toleranceMetres && distance < closestDistance)
             {
                 closestDistance = distance;

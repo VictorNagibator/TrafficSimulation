@@ -67,6 +67,20 @@ public class MapInputControllerTests
     }
 
     [Fact]
+    public void RoadCanBeExtendedInAStraightLine()
+    {
+        (City city, MapInputController input, MapViewport viewport) = Create();
+
+        DrawRoad(input, viewport, new Point(100, 100), new Point(400, 100));
+        DrawRoad(input, viewport, new Point(400, 100), new Point(700, 100));
+
+        // A click on the extension of a road is empty space, not a click on that road.
+        Assert.Equal(2, city.Roads.Count);
+        Assert.Equal(3, city.Intersections.Count);
+        Assert.Same(city.Roads[0].EndIntersection, city.Roads[1].StartIntersection);
+    }
+
+    [Fact]
     public void ZeroLengthRoadIsNotCreated()
     {
         (City city, MapInputController input, MapViewport viewport) = Create();

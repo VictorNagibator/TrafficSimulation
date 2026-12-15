@@ -73,17 +73,33 @@ public readonly record struct LineSegment(Vector2 Start, Vector2 End)
     /// <param name="point">Point to project.</param>
     /// <returns>The foot of the perpendicular from <paramref name="point"/> to the line.</returns>
     public Vector2 ClosestPointOnLine(Vector2 point)
+        => Start + ((End - Start) * ProjectionParameter(point));
+
+    /// <summary>
+    /// Returns the point of this segment, end points included, that is closest to <paramref name="point"/>.
+    /// </summary>
+    /// <param name="point">Point to project.</param>
+    /// <returns>
+    /// The foot of the perpendicular when it falls on the segment, otherwise the nearer end point.
+    /// </returns>
+    public Vector2 ClosestPointOnSegment(Vector2 point)
+        => Start + ((End - Start) * Math.Clamp(ProjectionParameter(point), 0, 1));
+
+    /// <summary>
+    /// Position of the projection of <paramref name="point"/> along the line, where 0 is
+    /// <see cref="Start"/> and 1 is <see cref="End"/>.
+    /// </summary>
+    private double ProjectionParameter(Vector2 point)
     {
         Vector2 direction = End - Start;
         double lengthSquared = (direction.X * direction.X) + (direction.Y * direction.Y);
 
         if (lengthSquared < double.Epsilon)
         {
-            return Start;
+            return 0;
         }
 
-        double t = (((point.X - Start.X) * direction.X) + ((point.Y - Start.Y) * direction.Y)) / lengthSquared;
-        return Start + (direction * t);
+        return (((point.X - Start.X) * direction.X) + ((point.Y - Start.Y) * direction.Y)) / lengthSquared;
     }
 
     /// <summary>Two-dimensional cross product of two vectors.</summary>
