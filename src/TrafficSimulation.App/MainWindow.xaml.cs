@@ -52,12 +52,9 @@ public partial class MainWindow : Window
         Redraw();
     }
 
-    /// <summary>Connects the renderer and the input controller to the window.</summary>
+    /// <summary>Connects the input controller and the city to the window.</summary>
     private void WireUpEvents()
     {
-        _renderer.IntersectionClicked += OnIntersectionClicked;
-        _renderer.VehicleClicked += OnVehicleClicked;
-
         _input.RedrawRequested += OnRedrawRequested;
         _input.RoadSelected += OnRoadSelected;
         _input.IntersectionSelected += OnIntersectionClicked;
@@ -162,6 +159,7 @@ public partial class MainWindow : Window
         }
 
         if (MessageBox.Show(
+                this,
                 "Do you want to remove this vehicle?",
                 "Remove vehicle",
                 MessageBoxButton.YesNo,
@@ -190,6 +188,7 @@ public partial class MainWindow : Window
     private void DeleteAllVehiclesButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(
+                this,
                 "Do you want to remove every vehicle?",
                 "Remove vehicles",
                 MessageBoxButton.YesNo,
@@ -366,6 +365,7 @@ public partial class MainWindow : Window
     private void ClearAllButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(
+                this,
                 "Do you want to clear the whole map?",
                 "Clear city",
                 MessageBoxButton.YesNo,
@@ -398,7 +398,7 @@ public partial class MainWindow : Window
 
         foreach (Vehicle vehicle in _city.Vehicles)
         {
-            double distance = point.DistanceTo(vehicle.CurrentRoad.GetPositionOnRoad(vehicle));
+            double distance = point.DistanceTo(CityMapRenderer.GetVehicleCentre(vehicle));
             if (distance <= tolerance && distance < closestDistance)
             {
                 closestDistance = distance;

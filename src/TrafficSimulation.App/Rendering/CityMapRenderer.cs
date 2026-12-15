@@ -66,14 +66,19 @@ public sealed class CityMapRenderer
     public CityMapRenderer(Canvas canvas)
         => _canvas = canvas ?? throw new ArgumentNullException(nameof(canvas));
 
-    /// <summary>Raised when the user clicks a road.</summary>
-    public event EventHandler<Road>? RoadClicked;
-
-    /// <summary>Raised when the user clicks an intersection.</summary>
-    public event EventHandler<Intersection>? IntersectionClicked;
-
-    /// <summary>Raised when the user clicks a vehicle.</summary>
-    public event EventHandler<Vehicle>? VehicleClicked;
+    /// <summary>Adds a shape to the canvas without making it a target for the mouse.</summary>
+    /// <param name="element">Shape to add.</param>
+    /// <remarks>
+    /// The map is rebuilt on every redraw (every mouse move and every tick), so a shape under the
+    /// cursor is replaced before the user clicks it. WPF would then deliver the click to the removed
+    /// shape and it would never reach the canvas. Clicks are hit-tested geometrically by the window
+    /// instead, so the shapes themselves never need to receive mouse input.
+    /// </remarks>
+    private void AddToCanvas(UIElement element)
+    {
+        element.IsHitTestVisible = false;
+        _canvas.Children.Add(element);
+    }
 
     /// <summary>Draws the whole map.</summary>
     /// <param name="state">What to draw and how.</param>
@@ -128,10 +133,9 @@ public sealed class CityMapRenderer
             Y2 = end.Y,
             StrokeThickness = Math.Max(1, state.Viewport.ToPixels(preview.WidthMetres)),
             Stroke = preview.IsAllowed ? Brushes.Aqua : Brushes.Red,
-            IsHitTestVisible = false,
         };
 
-        _canvas.Children.Add(line);
+        AddToCanvas(line);
     }
 
     /// <summary>Draws a single road, including everything that is drawn on top of it.</summary>
@@ -163,8 +167,7 @@ public sealed class CityMapRenderer
             Stroke = ChooseRoadBrush(road, state),
         };
 
-        line.MouseLeftButtonDown += (_, _) => RoadClicked?.Invoke(this, road);
-        _canvas.Children.Add(line);
+        AddToCanvas(line);
 
         if (road.Type == RoadType.OneWay)
         {
@@ -223,13 +226,12 @@ public sealed class CityMapRenderer
                 size / 2),
         };
 
-        rectangle.MouseLeftButtonDown += (_, _) => IntersectionClicked?.Invoke(this, intersection);
 
-        Point topLeft = state.Viewport.ToScreen(
-            new Vector2(intersection.X, intersection.Y) - new Vector2(size / 2, size / 2));
-        Canvas.SetLeft(rectangle, topLeft.X);
-        Canvas.SetTop(rectangle, topLeft.Y);
-        _canvas.Children.Add(rectangle);
+        // The size is in pixels, so the square is centred in screen space, not in world space.
+        Point centre = state.Viewport.ToScreen(intersection.Position);
+        Canvas.SetLeft(rectangle, centre.X - (size / 2));
+        Canvas.SetTop(rectangle, centre.Y - (size / 2));
+        AddToCanvas(rectangle);
     }
 
     /// <summary>Draws the arrow that marks the direction of a one-way road.</summary>
@@ -252,7 +254,7 @@ public sealed class CityMapRenderer
             },
         };
 
-        _canvas.Children.Add(arrow);
+        AddToCanvas(arrow);
     }
 
     /// <summary>Offsets a screen point by a distance expressed in metres.</summary>
@@ -290,7 +292,7 @@ public sealed class CityMapRenderer
 
         Canvas.SetLeft(label, middle.X - (label.ActualWidth / 2));
         Canvas.SetTop(label, middle.Y - (label.ActualHeight / 2));
-        _canvas.Children.Add(label);
+        AddToCanvas(label);
     }
 
     /// <summary>Draws the round speed limit sign next to a road.</summary>
@@ -321,7 +323,7 @@ public sealed class CityMapRenderer
 
         Canvas.SetLeft(sign, offsetX - (diameter / 2));
         Canvas.SetTop(sign, offsetY - (diameter / 2));
-        _canvas.Children.Add(sign);
+        AddToCanvas(sign);
 
         TextBlock text = CreateLabel(
             road.SpeedLimitKph.ToString("F0"),
@@ -330,7 +332,7 @@ public sealed class CityMapRenderer
 
         Canvas.SetLeft(text, offsetX - (text.ActualWidth / 2));
         Canvas.SetTop(text, offsetY - (text.ActualHeight / 2));
-        _canvas.Children.Add(text);
+        AddToCanvas(text);
     }
 
     /// <summary>Draws a vehicle as a rotated rectangle in the middle of its lane.</summary>
@@ -339,7 +341,6 @@ public sealed class CityMapRenderer
     private void DrawVehicle(Vehicle vehicle, in MapRenderState state)
     {
         MapViewport viewport = state.Viewport;
-        Vector2 worldPosition = vehicle.CurrentRoad.GetPositionOnRoad(vehicle);
 
         double length = viewport.ToPixels(SimulationConstants.VehicleLengthMetres);
         double width = viewport.ToPixels(SimulationConstants.VehicleWidthMetres);
@@ -351,25 +352,29 @@ public sealed class CityMapRenderer
             Fill = vehicle.IsDisabled ? Brushes.IndianRed : Brushes.Blue,
             Tag = vehicle,
             RenderTransform = new RotateTransform(Angles.ToDegrees(vehicle.HeadingRadians), length / 2, width / 2),
-            ToolTip = $"Speed: {vehicle.SpeedKph:F0} km/h",
         };
 
-        body.MouseDown += (_, _) => VehicleClicked?.Invoke(this, vehicle);
+        Point centre = viewport.ToScreen(GetVehicleCentre(vehicle));
+        Canvas.SetLeft(body, centre.X - (length / 2));
+        Canvas.SetTop(body, centre.Y - (width / 2));
+        AddToCanvas(body);
+    }
 
-        // Move the body sideways from the centre line into its own lane. Lane 1 is the rightmost
-        // lane of the direction of travel, so the offset grows towards the left.
-        double laneOffsetMetres = GetLaneOffsetMetres(vehicle);
-        double lateralOffsetPixels = viewport.ToPixels(laneOffsetMetres);
-        double normalX = Math.Sin(vehicle.CurrentRoad.Angle);
-        double normalY = -Math.Cos(vehicle.CurrentRoad.Angle);
+    /// <summary>Computes where a vehicle is drawn: on its road, in the middle of its lane.</summary>
+    /// <param name="vehicle">Vehicle to place.</param>
+    /// <returns>The centre of the vehicle's body, in metres.</returns>
+    /// <remarks>
+    /// The window hit-tests clicks against this same point, so a click lands on the car that is
+    /// actually drawn under the cursor. The y axis points down, so the right hand side of a vehicle
+    /// heading at angle h is (-sin h, cos h); this is the same convention the engine uses to tell
+    /// right turns from left ones.
+    /// </remarks>
+    internal static Vector2 GetVehicleCentre(Vehicle vehicle)
+    {
+        Vector2 onCentreLine = vehicle.CurrentRoad.GetPositionOnRoad(vehicle);
+        Vector2 rightHandSide = new(-Math.Sin(vehicle.HeadingRadians), Math.Cos(vehicle.HeadingRadians));
 
-        Point centre = viewport.ToScreen(worldPosition);
-        double centreX = centre.X + (normalX * lateralOffsetPixels);
-        double centreY = centre.Y + (normalY * lateralOffsetPixels);
-
-        Canvas.SetLeft(body, centreX - (length / 2));
-        Canvas.SetTop(body, centreY - (width / 2));
-        _canvas.Children.Add(body);
+        return onCentreLine + (rightHandSide * GetLaneOffsetMetres(vehicle));
     }
 
     /// <summary>Draws a traffic light at the edge of the junction it controls.</summary>
@@ -400,7 +405,7 @@ public sealed class CityMapRenderer
 
         Canvas.SetLeft(lamp, offsetX - (diameter / 2));
         Canvas.SetTop(lamp, offsetY - (diameter / 2));
-        _canvas.Children.Add(lamp);
+        AddToCanvas(lamp);
     }
 
     /// <summary>Draws the scale bar in the bottom right corner of the canvas.</summary>
@@ -423,10 +428,9 @@ public sealed class CityMapRenderer
             Y2 = bottom,
             Stroke = Brushes.Black,
             StrokeThickness = 1,
-            IsHitTestVisible = false,
         };
 
-        _canvas.Children.Add(bar);
+        AddToCanvas(bar);
 
         double metres = state.Viewport.ToMetres(ScaleBarPixels);
         TextBlock label = new()
@@ -435,10 +439,9 @@ public sealed class CityMapRenderer
             Foreground = Brushes.Black,
             FontSize = 10,
             Margin = new Thickness(right - ScaleBarLabelOffsetPixels, bottom - 25, 0, 0),
-            IsHitTestVisible = false,
         };
 
-        _canvas.Children.Add(label);
+        AddToCanvas(label);
     }
 
     /// <summary>Creates a text label and measures it, so its size is known before it is placed.</summary>
@@ -464,35 +467,23 @@ public sealed class CityMapRenderer
     /// <summary>Computes the sideways distance of a vehicle from the centre line of its road.</summary>
     /// <param name="vehicle">Vehicle to place.</param>
     /// <returns>
-    /// The distance in metres along the left hand normal of the road, so that lane 1 (the rightmost
-    /// lane of the direction of travel) ends up on the correct side of the road.
+    /// The distance in metres to the right of the centre line, seen in the direction of travel.
+    /// Lane 1 is the rightmost lane, so it gets the largest offset.
     /// </returns>
     /// <remarks>
-    /// On a one-way road the lanes of the two directions share the same carriageway, so they are
-    /// counted outwards from the centre line and a vehicle moving backwards uses the same lane
-    /// numbers mirrored. On a two-way road each direction owns half of the road.
+    /// On a two-way road each direction owns the right half of the road, so the lanes are counted
+    /// from the kerb towards the centre line. A one-way road is a single carriageway centred on the
+    /// line, so its lanes are spread evenly on both sides of it.
     /// </remarks>
-    private static double GetLaneOffsetMetres(Vehicle vehicle)
+    internal static double GetLaneOffsetMetres(Vehicle vehicle)
     {
         Road road = vehicle.CurrentRoad;
         int lanes = road.LanesPerDirection;
         int lane = Math.Clamp(vehicle.LaneNumber, 1, lanes);
         double laneWidth = SimulationConstants.LaneWidthMetres;
 
-        if (road.Type == RoadType.OneWay)
-        {
-            // Lanes are counted from the right hand side of the carriageway, which for a one-way
-            // road means the two halves are mirrored around the centre line.
-            bool isRightHandHalf = lane <= lanes / 2.0;
-            double distanceFromRight = (lane - 0.5) * laneWidth;
-            double halfCarriageway = lanes * laneWidth / 2.0;
-            double offsetFromCentre = distanceFromRight - halfCarriageway;
-
-            return isRightHandHalf ? -offsetFromCentre : offsetFromCentre;
-        }
-
-        // Both directions use the same offset on their own side of the centre line.
-        return (lane - 0.5) * laneWidth;
+        double lanesRightOfCentre = road.Type == RoadType.OneWay ? lanes / 2.0 : lanes;
+        return (lanesRightOfCentre - lane + 0.5) * laneWidth;
     }
 
     /// <summary>Computes the angle from which traffic approaches a traffic light.</summary>
