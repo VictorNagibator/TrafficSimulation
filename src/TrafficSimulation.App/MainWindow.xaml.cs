@@ -31,9 +31,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new();
     private readonly MapViewport _viewport = new();
     private readonly CityMapRenderer _renderer;
+    private readonly MapInputController _input;
+    private readonly City _city;
 
-    private MapInputController _input;
-    private City _city;
     private bool _isWatchingTrafficJams;
     private bool _isSettingsWindowOpen;
 
@@ -58,27 +58,11 @@ public partial class MainWindow : Window
         _renderer.IntersectionClicked += OnIntersectionClicked;
         _renderer.VehicleClicked += OnVehicleClicked;
 
-        AttachInput(_city);
-    }
-
-    /// <summary>Points the input controller and the change notifications at a city.</summary>
-    /// <param name="city">City that becomes the model of the window.</param>
-    /// <remarks>
-    /// The controller holds a reference to the city it edits, so replacing the city means rebuilding
-    /// that pair.
-    /// </remarks>
-    private void AttachInput(City city)
-    {
-        _input.RedrawRequested -= OnRedrawRequested;
-        _input.RoadSelected -= OnRoadSelected;
-        _input.IntersectionSelected -= OnIntersectionClicked;
-        city.Changed -= OnCityChanged;
-
-        _input = new MapInputController(city);
         _input.RedrawRequested += OnRedrawRequested;
         _input.RoadSelected += OnRoadSelected;
         _input.IntersectionSelected += OnIntersectionClicked;
-        city.Changed += OnCityChanged;
+
+        _city.Changed += OnCityChanged;
     }
 
     /// <summary>Configures the simulation loop.</summary>
@@ -393,9 +377,9 @@ public partial class MainWindow : Window
         _input.CancelRoadPlacement();
         _viewport.Reset();
 
-        City empty = new();
-        AttachInput(empty);
-        _city = empty;
+        // Clearing the existing city keeps the user's city settings (speed limit, weather, accident
+        // rates); creating a new City instance would silently reset them to the defaults.
+        _city.Clear();
 
         Redraw();
     }
