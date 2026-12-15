@@ -64,7 +64,7 @@ public partial class CitySettingsWindow : Window
             return;
         }
 
-        _city.RainChancePerTick = Math.Round(RainChanceSlider.Value, 2) / 100;
+        _city.Settings.RainChancePercent = Math.Round(RainChanceSlider.Value, 2);
     }
 
     private void AccidentChanceSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

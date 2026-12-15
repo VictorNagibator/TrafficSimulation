@@ -53,13 +53,13 @@ public sealed class CitySettings
     }
 
     /// <summary>Probability per tick that a moving vehicle ends up in an accident.</summary>
-    public double AccidentChancePerTick { get; set; } = 0.003;
+    public double AccidentChancePerTick { get; set; } = 0.003 * SimulationConstants.TickSeconds;
 
     /// <summary>Probability per tick that a moving vehicle breaks down.</summary>
-    public double BreakdownChancePerTick { get; set; } = 0.003;
+    public double BreakdownChancePerTick { get; set; } = 0.003 * SimulationConstants.TickSeconds;
 
     /// <summary>Additional accident probability per tick while it rains.</summary>
-    public double RainAccidentChancePerTick { get; set; } = 0.005;
+    public double RainAccidentChancePerTick { get; set; } = 0.005 * SimulationConstants.TickSeconds;
 
     /// <summary>How long a vehicle stays put after an accident, in ticks.</summary>
     public int AccidentDurationTicks { get; set; } = (int)(30 / SimulationConstants.TickSeconds);
@@ -68,13 +68,13 @@ public sealed class CitySettings
     public int BreakdownDurationTicks { get; set; } = (int)(30 / SimulationConstants.TickSeconds);
 
     /// <summary>Probability per tick that rain starts while the weather is dry.</summary>
-    public double RainChancePerTick { get; set; } = 0.01;
+    public double RainChancePerTick { get; set; } = 0.01 * SimulationConstants.TickSeconds;
 
     /// <summary>How long a rain period lasts, in ticks.</summary>
     public int RainDurationTicks { get; set; } = (int)(60 / SimulationConstants.TickSeconds);
 
     /// <summary>Probability per tick that a lane change is attempted.</summary>
-    public double LaneChangeChancePerTick { get; set; } = 0.05;
+    public double LaneChangeChancePerTick { get; set; } = 0.05 * SimulationConstants.TickSeconds;
 
     /// <summary>Speed gained each tick, in km/h per tick.</summary>
     public double AccelerationKphPerTick { get; set; } = 1;
@@ -82,18 +82,18 @@ public sealed class CitySettings
     /// <summary>Length of one simulation tick, in seconds.</summary>
     public double TickSeconds { get; set; } = SimulationConstants.TickSeconds;
 
-    /// <summary>Accident probability expressed as a percentage, as edited in the settings window.</summary>
+    /// <summary>Accident probability per second, as a percentage, as edited in the settings window.</summary>
     public double AccidentChancePercent
     {
-        get => AccidentChancePerTick * 100;
-        set => AccidentChancePerTick = Math.Max(0, value) / 100;
+        get => AccidentChancePerTick / TickSeconds * 100;
+        set => AccidentChancePerTick = Math.Max(0, value) / 100 * TickSeconds;
     }
 
-    /// <summary>Rain probability expressed as a percentage, as edited in the settings window.</summary>
+    /// <summary>Rain probability per second, as a percentage, as edited in the settings window.</summary>
     public double RainChancePercent
     {
-        get => RainChancePerTick * 100;
-        set => RainChancePerTick = Math.Max(0, value) / 100;
+        get => RainChancePerTick / TickSeconds * 100;
+        set => RainChancePerTick = Math.Max(0, value) / 100 * TickSeconds;
     }
 
     /// <summary>Accident duration in seconds, as edited in the settings window.</summary>
