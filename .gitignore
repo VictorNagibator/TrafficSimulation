@@ -16,12 +16,6 @@ coverage*.xml
 *.coverage
 *.coveragexml
 
-# Local toolchain used to build this repository without a machine-wide .NET installation.
-# These folders are not part of the project.
-.dotnet-sdk/
-.dotnet-home/
-.nuget-packages/
-
 # Publishing output
 publish/
 *.nupkg
