@@ -286,13 +286,33 @@ public sealed class CityMapRenderer
             (road.StartIntersection.Position + road.EndIntersection.Position) * 0.5);
 
         label.RenderTransform = new RotateTransform(
-            Angles.ToDegrees(road.Angle),
+            Angles.ToDegrees(GetReadableTextAngle(road.Angle)),
             label.ActualWidth / 2,
             label.ActualHeight / 2);
 
         Canvas.SetLeft(label, middle.X - (label.ActualWidth / 2));
         Canvas.SetTop(label, middle.Y - (label.ActualHeight / 2));
         AddToCanvas(label);
+    }
+
+    /// <summary>Turns a road direction into a text direction that never reads upside down.</summary>
+    /// <param name="roadAngle">Direction of the road, in radians.</param>
+    /// <returns>The same line, flipped when needed so that the text runs from left to right.</returns>
+    /// <remarks>
+    /// A road drawn from right to left points "backwards", and a label rotated along it would be upside
+    /// down. A label only follows the line of the road, not its direction, so it can be turned by half
+    /// a turn.
+    /// </remarks>
+    internal static double GetReadableTextAngle(double roadAngle)
+    {
+        double angle = Angles.Normalize(roadAngle);
+
+        if (angle > Math.PI / 2)
+        {
+            return angle - Math.PI;
+        }
+
+        return angle <= -Math.PI / 2 ? angle + Math.PI : angle;
     }
 
     /// <summary>Draws the round speed limit sign next to a road.</summary>
