@@ -273,8 +273,12 @@ public sealed class MapInputController
 
         Vector2 end = nearby is not null && nearby != start ? nearby.Position : world;
 
-        Intersection candidate = _city.GetOrCreateIntersection(end);
-        IsPreviewAllowed = candidate != start && _city.Editor.CanCreateRoad(start, candidate);
+        // The candidate end point is only a temporary object: registering it in the city on every
+        // mouse move would leave a trail of invisible junctions behind the cursor.
+        Intersection candidate = nearby is not null && nearby != start ? nearby : new Intersection(end);
+        IsPreviewAllowed = nearby != start
+            && !IsSamePoint(start.Position, end)
+            && _city.Editor.CanCreateRoad(start, candidate);
 
         Preview = new RoadPreview(new LineSegment(start.Position, end), GetPreviewWidthMetres(), IsPreviewAllowed);
         RedrawRequested?.Invoke(this, EventArgs.Empty);
@@ -286,8 +290,13 @@ public sealed class MapInputController
     {
         Intersection start = PreviewStart!;
 
-        if (_city.Editor.CanCreateRoad(start, end))
+        if (!IsSamePoint(start.Position, end.Position) && _city.Editor.CanCreateRoad(start, end))
         {
+            // End points picked on empty space are temporary until now; only a road that is really
+            // built registers them, so that it shares junctions with the roads that meet it.
+            start = _city.GetOrCreateIntersection(start.Position);
+            end = _city.GetOrCreateIntersection(end.Position);
+
             Road road = _city.Editor.CreateRoad(start, end);
             road.LanesPerDirection = PreviewLanesPerDirection;
         }
@@ -341,9 +350,16 @@ public sealed class MapInputController
             return;
         }
 
+        if (Tool == MapTool.PlaceRoadStart)
+        {
+            // A road may start on empty space; the point becomes a junction once the road is built.
+            StartPreview(new Intersection(world));
+            return;
+        }
+
         if (Tool == MapTool.PlaceRoadEnd && Preview is not null && IsPreviewAllowed)
         {
-            CompleteRoad(_city.GetOrCreateIntersection(world));
+            CompleteRoad(new Intersection(world));
         }
     }
 }
