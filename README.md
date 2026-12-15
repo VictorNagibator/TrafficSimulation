@@ -7,6 +7,8 @@ traffic behaves: cars accelerate, keep their distance, change lanes, queue at tr
 way to traffic coming from the right, wear the asphalt down, crash in the rain and get stuck in
 jams. Roads can be edited while the simulation is stopped — the model keeps itself consistent.
 
+![A street grid with Pavlovskiy Trakt as its main road: cars queue at a traffic light, a one-way street runs along the top and broken-down cars are shown in red](docs/screenshot.png)
+
 ---
 
 ## Features
