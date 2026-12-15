@@ -4,9 +4,6 @@
     <!-- Plain .NET target: these tests cover the simulation engine, which has no platform
          dependency, so they run on any operating system. -->
     <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
