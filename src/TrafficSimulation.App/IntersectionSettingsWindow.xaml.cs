@@ -26,7 +26,9 @@ public partial class IntersectionSettingsWindow : Window
     /// Assigning <c>IsChecked = true</c> raises <c>Checked</c>, which would otherwise be mistaken for
     /// a click of the user and create a second traffic light.
     /// </remarks>
-    private bool _isUpdatingControls;
+    // Starts as true: InitializeComponent already raises ValueChanged for the sliders (when XAML sets
+    // their Minimum), before the editor exists. RefreshView resets it once the window is built.
+    private bool _isUpdatingControls = true;
 
     /// <summary>Creates a settings window for an intersection.</summary>
     /// <param name="intersection">Intersection to edit.</param>
