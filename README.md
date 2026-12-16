@@ -101,7 +101,7 @@ implemented.
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ TrafficSimulation.App                    (net10.0-windows)   │
-│ WPF windows, canvas rendering, mouse interaction, viewport   │
+│ MVVM: views (XAML), view models, services, canvas rendering  │
 └───────────────────────────┬──────────────────────────────────┘
                             │ references
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -113,9 +113,9 @@ implemented.
 | Project | Target | Responsibility |
 | --- | --- | --- |
 | `TrafficSimulation.Engine` | `net10.0` | The whole simulation: geometry, domain model, tick loop, map editing. No WPF, no pixels, no `System.Windows` |
-| `TrafficSimulation.App` | `net10.0-windows` | WPF windows, rendering to `Canvas`, mouse input, zoom/pan, settings dialogs |
+| `TrafficSimulation.App` | `net10.0-windows` | WPF views and their view models (MVVM), rendering to `Canvas`, mouse input, zoom/pan, settings dialogs |
 | `TrafficSimulation.Engine.Tests` | `net10.0` | Unit tests for the engine. Run on any platform |
-| `TrafficSimulation.App.Tests` | `net10.0-windows` | Unit tests for the viewport and the input controllers. Windows only |
+| `TrafficSimulation.App.Tests` | `net10.0-windows` | Unit tests for the view models, the viewport and the input controllers. Windows only |
 
 ### Why the engine is a separate assembly
 
@@ -147,7 +147,30 @@ Two reasons, and both of them are practical rather than aesthetic.
   canvas) and `IntersectionPreviewRenderer` (the junction close-up).
 - `Interaction` — `MapInputController` (the mouse state machine: panning, placing roads, splitting
   roads) and `TrafficLightEditor` (the rules of the traffic-light panel).
-- The windows themselves contain only event plumbing.
+- `ViewModels` — one view model per window (`MainViewModel`, `RoadSettingsViewModel`,
+  `CitySettingsViewModel`, `IntersectionSettingsViewModel`), built on CommunityToolkit.Mvvm. They hold
+  all the presentation logic: commands, the state of the toolbar, confirmations, pausing the
+  simulation while a dialog is open.
+- `Services` — `IDialogService` (confirmations and settings windows) and `ISimulationClock` (the
+  simulation loop, a `DispatcherTimer` in the application). View models depend only on these
+  interfaces, so the tests replace them with fakes.
+- `Converters` — `BoolToVisibilityConverter` for binding view-model flags to `Visibility`.
+- The windows are bound to their view models; their code-behind only sets the `DataContext`, draws
+  onto a canvas and forwards mouse gestures. `App.OnStartup` is the composition root that creates
+  the services and the main view model.
+
+### MVVM, and where it stops
+
+Everything made of controls — the toolbar and the three settings windows — is plain MVVM: buttons are
+bound to `ICommand`s, sliders, check boxes and radio buttons to view-model properties, and visibility
+to boolean flags through a converter. No window reads or writes a control by name.
+
+The map is the deliberate exception. It is thousands of shapes rebuilt every 0.1 s, and drawing them
+straight onto a `Canvas` with `CityMapRenderer` is both simpler and much faster than expressing them
+as bound items with data templates. So `MainViewModel` decides *when* to redraw (`RedrawRequested`)
+and *what* to draw (`RenderState`), and the window does the drawing. Mouse gestures travel the other
+way: the window passes canvas coordinates to `MainViewModel.PressMap` and friends, which own the
+hit testing and decide what a click means.
 
 ---
 
@@ -156,7 +179,7 @@ Two reasons, and both of them are practical rather than aesthetic.
 ### One tick
 
 The simulation advances in fixed steps of `SimulationConstants.TickSeconds` (0.1 s), driven by a
-`DispatcherTimer`.
+`DispatcherTimer` behind the `ISimulationClock` interface.
 
 Every tick happens in two clearly separated phases:
 
@@ -241,8 +264,12 @@ TrafficSimulation/
 │   │   ├── Domain/                  # City, Road, Intersection, Vehicle, TrafficLight
 │   │   └── Simulation/              # settings, context, light controller, map editor
 │   └── TrafficSimulation.App/       # the WPF application
+│       ├── App.xaml(.cs)            # composition root
 │       ├── MainWindow.xaml(.cs)
 │       ├── *SettingsWindow.xaml(.cs)
+│       ├── ViewModels/              # one view model per window
+│       ├── Services/                # dialog service, simulation clock
+│       ├── Converters/              # value converters for bindings
 │       ├── Rendering/               # viewport, map renderer, junction preview
 │       ├── Interaction/             # mouse state machine, traffic light editor
 │       └── Media/                   # icons and the animated rain image
@@ -260,7 +287,7 @@ The suite is split along the same line as the production code.
 | Project | Framework | Platform | Covers |
 | --- | --- | --- | --- |
 | `TrafficSimulation.Engine.Tests` | xUnit | any | Geometry, road and junction behaviour, turn rules, traffic lights, vehicle decisions, the tick loop, map editing |
-| `TrafficSimulation.App.Tests` | xUnit | Windows | The metres↔pixels viewport, zoom and pan limits, and the traffic-light editor |
+| `TrafficSimulation.App.Tests` | xUnit | Windows | The view models (with fake dialog and clock services), the metres↔pixels viewport, zoom and pan limits, and the traffic-light editor |
 
 Two things make the engine tests unusually easy to write, and they are worth calling out because
 they are the direct result of the refactoring:
