@@ -3,6 +3,8 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using TrafficSimulation.App.Interaction;
 using TrafficSimulation.App.Rendering;
+using TrafficSimulation.App.Services;
+using TrafficSimulation.App.ViewModels;
 using TrafficSimulation.Engine;
 using TrafficSimulation.Engine.Domain;
 using TrafficSimulation.Engine.Geometry;
@@ -33,6 +35,7 @@ public partial class MainWindow : Window
     private readonly CityMapRenderer _renderer;
     private readonly MapInputController _input;
     private readonly City _city;
+    private readonly IDialogService _dialogs = new DialogService();
 
     private bool _isWatchingTrafficJams;
     private bool _isSettingsWindowOpen;
@@ -77,7 +80,7 @@ public partial class MainWindow : Window
 
     /// <summary>Handles the request to open the settings of a road.</summary>
     private void OnRoadSelected(object? sender, Road road)
-        => OpenWindow(new RoadSettingsWindow(road, _city));
+        => OpenWindow(new RoadSettingsWindow(new RoadSettingsViewModel(road, _city, _dialogs)));
 
     /// <summary>Advances the simulation by one tick and redraws the map.</summary>
     private void OnTimerTick(object? sender, EventArgs e)
