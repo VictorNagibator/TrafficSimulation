@@ -1,11 +1,12 @@
-﻿<Window x:Class="TrafficSimulation.App.MainWindow"
+<Window x:Class="TrafficSimulation.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:gif="http://wpfanimatedgif.codeplex.com"
-        xmlns:local="clr-namespace:TrafficSimulation.App"
+        xmlns:vm="clr-namespace:TrafficSimulation.App.ViewModels"
         mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="Traffic Simulator" Height="800" Width="1200" WindowStartupLocation="CenterScreen" WindowState="Maximized" Icon="Media/mainIcon.png">
     <Grid>
         <Grid.RowDefinitions>
@@ -21,32 +22,39 @@
 
         <!-- Simulation and city wide settings. -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="10">
-            <Button x:Name="CitySettingsButton" Content="City settings" Click="CitySettingsButton_Click" Margin="75,0,50,0" Width="140"/>
-            <Button x:Name="StartSimulationButton" Content="Start simulation" Click="StartSimulationButton_Click" Margin="75,0,50,0" Width="140"/>
-            <Button x:Name="StopSimulationButton" Content="Stop simulation" Click="StopSimulationButton_Click" Margin="75,0,50,0" Visibility="Collapsed" Width="140"/>
+            <Button Content="City settings" Command="{Binding OpenCitySettingsCommand}" Margin="75,0,50,0" Width="140"/>
+            <Button Content="Start simulation" Command="{Binding StartSimulationCommand}" Margin="75,0,50,0" Width="140"
+                    Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenFalse}}"/>
+            <Button Content="Stop simulation" Command="{Binding StopSimulationCommand}" Margin="75,0,50,0" Width="140"
+                    Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}"/>
         </StackPanel>
 
         <!-- Map editing. -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="10">
-            <Button x:Name="AddVehicleButton" Content="Add vehicle" Click="AddVehicleButton_Click" Margin="75,0,50,0" Width="140"/>
-            <Button x:Name="DeleteAllVehiclesButton" Content="Remove all vehicles" Click="DeleteAllVehiclesButton_Click" Margin="75,0,50,0" Width="140"/>
-            <Button x:Name="AddRoadButton" Content="Add road" Click="AddRoadButton_Click" Margin="75,0,50,0" Width="140"/>
-            <Button x:Name="CancelAddRoadButton" Content="Cancel" Click="CancelAddRoadButton_Click" Margin="75,0,50,0" Visibility="Collapsed" Width="140"/>
-            <Button x:Name="ClearAllButton" Content="Clear map" Click="ClearAllButton_Click" Width="140" Margin="75,0,50,0"/>
+            <Button Content="Add vehicle" Command="{Binding AddVehicleCommand}" Margin="75,0,50,0" Width="140"/>
+            <Button Content="Remove all vehicles" Command="{Binding RemoveAllVehiclesCommand}" Margin="75,0,50,0" Width="140"/>
+            <Button Content="Add road" Command="{Binding BeginRoadPlacementCommand}" Margin="75,0,50,0" Width="140"
+                    Visibility="{Binding IsPlacingRoad, Converter={StaticResource VisibleWhenFalse}}"/>
+            <Button Content="Cancel" Command="{Binding CancelRoadPlacementCommand}" Margin="75,0,50,0" Width="140"
+                    Visibility="{Binding IsPlacingRoad, Converter={StaticResource VisibleWhenTrue}}"/>
+            <Button Content="Clear map" Command="{Binding ClearMapCommand}" Width="140" Margin="75,0,50,0"/>
         </StackPanel>
 
-        <Canvas Name="CityCanvas" Grid.Row="2" Grid.Column="0" Background="LightGray" Margin="10,10,10,10"
-        SizeChanged="CityCanvas_SizeChanged" MouseWheel="CityCanvas_MouseWheel"
-        MouseLeftButtonDown="CityCanvas_LeftMouseDown" MouseMove="CityCanvas_MouseMove"
-        MouseUp="CityCanvas_MouseUp" MouseLeave="CityCanvas_MouseLeave"/>
+        <!-- The map is drawn by CityMapRenderer from the code-behind; see MainViewModel for why. -->
+        <Canvas x:Name="CityCanvas" Grid.Row="2" Grid.Column="0" Background="LightGray" Margin="10,10,10,10"
+                SizeChanged="CityCanvas_SizeChanged" MouseWheel="CityCanvas_MouseWheel"
+                MouseLeftButtonDown="CityCanvas_LeftMouseDown" MouseMove="CityCanvas_MouseMove"
+                MouseUp="CityCanvas_MouseUp" MouseLeave="CityCanvas_MouseLeave"/>
 
         <!-- View controls. -->
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Image x:Name="RainImage" gif:ImageBehavior.AnimatedSource="Media/clouds-raining.gif" ToolTip="It is raining: vehicles drive slower and are more likely to crash." Height="80" Width="90" VerticalAlignment="Top" Visibility="Hidden" Margin="0,0,0,15"/>
-            <Button Content="↺" Click="ResetButton_Click" Width="30" Height="30" Margin="5" ToolTip="Reset the view"/>
-            <Button Content="+" Click="ZoomInButton_Click" Width="30" Height="30" Margin="5" ToolTip="Zoom in"/>
-            <Button Content="-" Click="ZoomOutButton_Click" Width="30" Height="30" Margin="5" ToolTip="Zoom out"/>
-            <Button Click="TrafficJamButton_Click" Width="50" Height="50" Margin="5,25,5,5" ToolTip="Show traffic density">
+            <Image gif:ImageBehavior.AnimatedSource="Media/clouds-raining.gif" ToolTip="It is raining: vehicles drive slower and are more likely to crash."
+                   Height="80" Width="90" VerticalAlignment="Top" Margin="0,0,0,15"
+                   Visibility="{Binding IsRaining, Converter={StaticResource HiddenWhenFalse}}"/>
+            <Button Content="↺" Command="{Binding ResetViewCommand}" Width="30" Height="30" Margin="5" ToolTip="Reset the view"/>
+            <Button Content="+" Command="{Binding ZoomInCommand}" Width="30" Height="30" Margin="5" ToolTip="Zoom in"/>
+            <Button Content="-" Command="{Binding ZoomOutCommand}" Width="30" Height="30" Margin="5" ToolTip="Zoom out"/>
+            <Button Command="{Binding ToggleTrafficJamsCommand}" Width="50" Height="50" Margin="5,25,5,5" ToolTip="Show traffic density">
                 <Image Source="Media/trafficButtonIcon.png"/>
             </Button>
         </StackPanel>
