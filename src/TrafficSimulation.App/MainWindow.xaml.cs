@@ -363,7 +363,7 @@ public partial class MainWindow : Window
     private void CancelAddRoadButton_Click(object sender, RoutedEventArgs e) => _input.CancelRoadPlacement();
 
     private void CitySettingsButton_Click(object sender, RoutedEventArgs e)
-        => OpenWindow(new CitySettingsWindow(_city));
+        => OpenWindow(new CitySettingsWindow(new CitySettingsViewModel(_city)));
 
     private void ClearAllButton_Click(object sender, RoutedEventArgs e)
     {
