@@ -38,7 +38,6 @@ public partial class MainWindow : Window
     private readonly IDialogService _dialogs = new DialogService();
 
     private bool _isWatchingTrafficJams;
-    private bool _isSettingsWindowOpen;
 
     /// <summary>Creates the window and starts with an empty city.</summary>
     public MainWindow()
@@ -80,7 +79,7 @@ public partial class MainWindow : Window
 
     /// <summary>Handles the request to open the settings of a road.</summary>
     private void OnRoadSelected(object? sender, Road road)
-        => OpenWindow(new RoadSettingsWindow(new RoadSettingsViewModel(road, _city, _dialogs)));
+        => OpenSettings(new RoadSettingsViewModel(road, _city, _dialogs));
 
     /// <summary>Advances the simulation by one tick and redraws the map.</summary>
     private void OnTimerTick(object? sender, EventArgs e)
@@ -110,47 +109,32 @@ public partial class MainWindow : Window
         CancelAddRoadButton.Visibility = isPlacingRoad ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Opens a settings window and pauses the simulation while it is open.</summary>
-    /// <param name="window">Window to open.</param>
+    /// <summary>Opens a settings dialog and pauses the simulation while it is open.</summary>
+    /// <param name="viewModel">View model of the dialog to open.</param>
     /// <remarks>
     /// Running the simulation while a settings window is open would let the user edit a road that a
     /// vehicle is in the middle of using, so the simulation is suspended for the duration.
     /// </remarks>
-    private void OpenWindow(Window window)
+    private void OpenSettings(object viewModel)
     {
-        if (_isSettingsWindowOpen)
-        {
-            return;
-        }
-
         bool wasRunning = _timer.IsEnabled;
         if (wasRunning)
         {
             StopSimulation();
         }
 
-        _isSettingsWindowOpen = true;
-        IsEnabled = false;
+        _dialogs.ShowDialog(viewModel);
+        Redraw();
 
-        window.Owner = this;
-        window.Closed += (_, _) =>
+        if (wasRunning)
         {
-            _isSettingsWindowOpen = false;
-            IsEnabled = true;
-            Redraw();
-
-            if (wasRunning)
-            {
-                StartSimulation();
-            }
-        };
-
-        window.Show();
+            StartSimulation();
+        }
     }
 
     /// <summary>Handles a click on an intersection: opens its settings.</summary>
     private void OnIntersectionClicked(object? sender, Intersection intersection)
-        => OpenWindow(new IntersectionSettingsWindow(new IntersectionSettingsViewModel(intersection, _city)));
+        => OpenSettings(new IntersectionSettingsViewModel(intersection, _city));
 
     /// <summary>Handles a click on a vehicle: offers to remove it.</summary>
     private void OnVehicleClicked(object? sender, Vehicle vehicle)
@@ -363,7 +347,7 @@ public partial class MainWindow : Window
     private void CancelAddRoadButton_Click(object sender, RoutedEventArgs e) => _input.CancelRoadPlacement();
 
     private void CitySettingsButton_Click(object sender, RoutedEventArgs e)
-        => OpenWindow(new CitySettingsWindow(new CitySettingsViewModel(_city)));
+        => OpenSettings(new CitySettingsViewModel(_city));
 
     private void ClearAllButton_Click(object sender, RoutedEventArgs e)
     {

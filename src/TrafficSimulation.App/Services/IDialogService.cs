@@ -16,4 +16,8 @@ public interface IDialogService
     /// <param name="isWarning">Whether the action is destructive and deserves a warning icon.</param>
     /// <returns><see langword="true"/> when the user answered yes.</returns>
     bool Confirm(string message, string title, bool isWarning = false);
+
+    /// <summary>Shows the window that belongs to a view model and waits until it is closed.</summary>
+    /// <param name="viewModel">View model of the dialog, such as a <c>RoadSettingsViewModel</c>.</param>
+    void ShowDialog(object viewModel);
 }
