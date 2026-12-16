@@ -150,7 +150,7 @@ public partial class MainWindow : Window
 
     /// <summary>Handles a click on an intersection: opens its settings.</summary>
     private void OnIntersectionClicked(object? sender, Intersection intersection)
-        => OpenWindow(new IntersectionSettingsWindow(intersection, _city));
+        => OpenWindow(new IntersectionSettingsWindow(new IntersectionSettingsViewModel(intersection, _city)));
 
     /// <summary>Handles a click on a vehicle: offers to remove it.</summary>
     private void OnVehicleClicked(object? sender, Vehicle vehicle)
